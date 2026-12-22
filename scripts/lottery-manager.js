@@ -10,7 +10,7 @@
 import { emit, MSG } from "./socket.js";
 import { addCurrencyToActor, splitEqually, formatCoins } from "./currency-helper.js";
 import { LootRoller } from "./api.js";
-import { buildItemDetail } from "./item-detail.js";
+import { buildItemDetail, itemRarity } from "./item-detail.js";
 
 const STATE = Object.freeze({
   IDLE: "idle",
@@ -112,7 +112,7 @@ export class LotteryManager {
     const currentItem = currentDoc ? {
       name: currentDoc.name,
       img: currentDoc.img ?? "icons/svg/item-bag.svg",
-      rarity: currentDoc.system?.rarity ?? currentDoc.system?.traits?.rarity ?? currentDoc.rarity ?? "",
+      rarity: itemRarity(currentDoc) ?? "",
     } : null;
 
     const upcoming = this._queue.slice(this._currentIndex + 1).map((item) => ({

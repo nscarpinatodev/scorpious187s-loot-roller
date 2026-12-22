@@ -10,7 +10,7 @@ import { LootRoller }      from "../api.js";
 import { LootListManager } from "../loot-list-manager.js";
 import { LotterySetupApp } from "./lottery-setup-app.js";
 import { ItemDetailApp }   from "./item-detail-app.js";
-import { buildItemDetail } from "../item-detail.js";
+import { buildItemDetail, itemRarity } from "../item-detail.js";
 import { bindRowClicks }   from "../row-click.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -72,7 +72,7 @@ export class QuestGeneratorApp extends HandlebarsApplicationMixin(ApplicationV2)
         ? {
             name:   this._current.name,
             img:    this._current.img ?? "icons/svg/item-bag.svg",
-            rarity: this._current.system?.traits?.rarity ?? this._current.system?.rarity ?? this._current.rarity ?? "common",
+            rarity: itemRarity(this._current) ?? "common",
             level:  this._current.system?.level?.value   ?? null,
             type:   this._current.type,
             stub:   !!this._current.stub,
@@ -86,7 +86,7 @@ export class QuestGeneratorApp extends HandlebarsApplicationMixin(ApplicationV2)
         idx,
         name:     item.name,
         img:      item.img ?? "icons/svg/item-bag.svg",
-        rarity:   item.system?.traits?.rarity ?? item.system?.rarity ?? item.rarity ?? "common",
+        rarity:   itemRarity(item) ?? "common",
         level:    item.system?.level?.value   ?? null,
         stub:     !!item.stub,
         quantity: item.system?.quantity ?? 1,

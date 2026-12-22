@@ -18,6 +18,7 @@ import { formatCoins }    from "../currency-helper.js";
 import { LootRoller }     from "../api.js";
 import { ItemDetailApp }  from "./item-detail-app.js";
 import { bindRowClicks }  from "../row-click.js";
+import { itemRarity }     from "../item-detail.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -95,7 +96,7 @@ export class LotterySetupApp extends HandlebarsApplicationMixin(ApplicationV2) {
         idx,
         name:       item.name ?? "Unknown Item",
         img:        item.img  ?? "icons/svg/item-bag.svg",
-        rarity:     item.system?.traits?.rarity ?? item.system?.rarity ?? item.rarity ?? "",
+        rarity:     itemRarity(item) ?? "",
         level:      item.system?.level?.value   ?? null,
         stub:       !!item.stub,
         dest:       this._destinations[idx] ?? "lottery",

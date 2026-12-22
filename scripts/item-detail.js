@@ -57,6 +57,22 @@ function _rawDescription(item) {
   return d?.value ?? d?.full ?? d?.gm ?? "";
 }
 
+/**
+ * Read an item's rarity from a document or plain item data (for display badges).
+ * Handles PF2e/SF2e `system.traits.rarity`, `system.rarity` (dnd5e ≤5.3, Fallout,
+ * and dnd5e 6 documents via its getter), and dnd5e 6 `system.rarities` on plain data.
+ *
+ * @param {Item|object} item
+ * @returns {string|number|undefined}  First rarity for multi-rarity items.
+ */
+export function itemRarity(item) {
+  const sys = item?.system;
+  const rarities = sys?.rarities;
+  // An empty set is a mundane item — return "" (no badge) rather than falling back to "common"
+  const first = (rarities instanceof Set || Array.isArray(rarities)) ? ([...rarities][0] ?? "") : undefined;
+  return sys?.traits?.rarity ?? sys?.rarity ?? first ?? item?.rarity;
+}
+
 function _typeLabel(item) {
   const type = item?.type ?? "";
   const key = `TYPES.Item.${type}`;
@@ -118,7 +134,10 @@ function _stats5e(item) {
   push("Properties", _dnd5eProperties(item));
   const weight = typeof get("weight") === "object" ? get("weight.value") : get("weight");
   if (weight) push("Weight", `${weight} lb`);
-  push("Rarity", _titleCase(get("rarity")));
+  // dnd5e 6 items can carry several rarities ("Rarity Varies")
+  const rarities = get("rarities");
+  const rarityCount = (rarities instanceof Set) ? rarities.size : (Array.isArray(rarities) ? rarities.length : 0);
+  push("Rarity", rarityCount > 1 ? "Varies" : _titleCase(itemRarity(item)));
   if (get("attunement")) push("Attunement", "Required");
   return out;
 }
