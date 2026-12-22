@@ -274,18 +274,17 @@ export class LotteryManager {
 
     this._summary.push({ item, winnerId: winner.userId, winnerName: winnerUser?.name ?? "Unknown" });
     this._announceResult(item, winner.userId, winnerUser?.name, "won", maxRoll);
+    this._advance();
+  }
 
-    // Reset eligible players to full pool for next item
+  _advance() {
+    // Reset eligible players to full pool for next item (a tie-break narrows it)
     this._eligiblePlayers = new Set(
       game.users
         .filter((u) => u.active && !u.isGM && u.character)
         .map((u) => u.id)
     );
     this.state = STATE.ROLLING;
-    this._advance();
-  }
-
-  _advance() {
     this._currentIndex++;
     this._processNextItem();
   }
