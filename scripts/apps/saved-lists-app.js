@@ -8,6 +8,7 @@
 
 import { LootListManager } from "../loot-list-manager.js";
 import { LotterySetupApp } from "./lottery-setup-app.js";
+import { dialogs } from "../lib.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -86,10 +87,10 @@ export class SavedListsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const list = LootListManager.get(id);
     if (!list) return;
 
-    const confirmed = await Dialog.confirm({
-      title: game.i18n.localize("LOOTROLLER.savedLists.deleteConfirmTitle"),
-      content: game.i18n.format("LOOTROLLER.savedLists.deleteConfirmBody", { name: list.name }),
-    });
+    const confirmed = await dialogs.confirm(
+      game.i18n.localize("LOOTROLLER.savedLists.deleteConfirmTitle"),
+      game.i18n.format("LOOTROLLER.savedLists.deleteConfirmBody", { name: list.name }),
+    );
 
     if (!confirmed) return;
     await LootListManager.delete(id);
