@@ -52,7 +52,7 @@ per system; Starfinder 2e and Fallout auto-detect their system's Item packs.
 
 ## Compatibility
 
-Foundry VTT v12–v14.
+Foundry VTT v14.
 
 ## License
 
