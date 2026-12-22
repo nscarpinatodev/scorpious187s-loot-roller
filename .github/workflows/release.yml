@@ -57,6 +57,9 @@ jobs:
 
       - name: Release notes from tag annotation
         run: |
+          # actions/checkout points the tag at the bare commit, which loses its
+          # message, so fetch the real annotated tag again.
+          git fetch --force --no-tags origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > RELEASE_NOTES.md
           if [ ! -s RELEASE_NOTES.md ]; then
             echo "Release $GITHUB_REF_NAME" > RELEASE_NOTES.md
