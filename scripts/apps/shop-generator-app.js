@@ -303,11 +303,7 @@ export class ShopGeneratorApp extends HandlebarsApplicationMixin(ApplicationV2) 
       this._shopName = name;
     }
 
-    // game.documentTypes.Actor is an array in Foundry v13, an object in v12.
-    const actorTypesRaw = game.documentTypes?.Actor ?? [];
-    const actorTypes    = Array.isArray(actorTypesRaw)
-      ? actorTypesRaw
-      : Object.keys(actorTypesRaw);
+    const actorTypes = game.documentTypes?.Actor ?? [];
     const shopType = actorTypes.find((t) => t === "loot")
       ?? actorTypes.find((t) => t === "npc")
       ?? actorTypes.find((t) => t !== "base")
