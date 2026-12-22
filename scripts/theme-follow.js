@@ -9,13 +9,13 @@
  * mirrored on :root, whether or not Quest Tracker is installed.
  */
 
+import { registerTheming, ThemeManager } from "./lib.js";
+
 const MODULE_ID = "scorpious187s-loot-roller";
-const LIB_ID = "scorpious187s-lib";
 
 /** Register with the library's theming registry. Call once from init. */
 export function registerThemeFollowing() {
-  const lib = game.modules.get(LIB_ID)?.api;
-  lib?.theming.register({
+  registerTheming({
     moduleId: MODULE_ID,
     prefix: "--sqt-",
     windowClass: "loot-roller",
@@ -33,7 +33,7 @@ export function registerThemeFollowing() {
 export function applyFollowedTheme(el) {
   if (!el) return;
   try {
-    game.modules.get(LIB_ID)?.api?.theming.ThemeManager.applyToElement(el, MODULE_ID);
+    ThemeManager.applyToElement(el, MODULE_ID);
   } catch (err) {
     console.warn("LootRoller | theme follow failed:", err);
   }

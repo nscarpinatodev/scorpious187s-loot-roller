@@ -14,6 +14,8 @@
  *   Player → GM: routed to the GM's client (the GM aggregates responses)
  */
 
+import { makeSocketRouter } from "./lib.js";
+
 export const MSG = Object.freeze({
   /** GM → All: an item is now open for lottery rolling. */
   ITEM_UP_FOR_ROLL: "itemUpForRoll",
@@ -30,7 +32,6 @@ export const MSG = Object.freeze({
 });
 
 const MODULE_ID = "scorpious187s-loot-roller";
-const LIB_ID = "scorpious187s-lib";
 
 let _router = null;
 
@@ -51,13 +52,7 @@ const playerApp = () => game.modules.get(MODULE_ID).apps?.LotteryPlayerApp;
  * Register the socket listener. Called once from main.js init hook.
  */
 export function registerSocketHandlers() {
-  const lib = game.modules.get(LIB_ID)?.api;
-  if (!lib) {
-    console.error(`LootRoller | ${LIB_ID} is required for socket routing`);
-    return;
-  }
-
-  _router = lib.utils.makeSocketRouter(MODULE_ID, {
+  _router = makeSocketRouter(MODULE_ID, {
     any: {
       // Player → GM (aggregated by the lottery-running GM's manager)
       [MSG.PLAYER_ROLL]: (payload, senderId) => {

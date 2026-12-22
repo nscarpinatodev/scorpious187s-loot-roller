@@ -7,15 +7,9 @@
  * callers (and external macros) are unaffected.
  */
 
-export {
-  DEFAULT_CONVERSION,
-  toCP,
-  fromCP,
-  splitEqually,
-  formatCoins,
-} from '/modules/scorpious187s-lib/scripts/systems/currency.js';
+import { currency, applyCoins } from "./lib.js";
 
-const LIB_ID = "scorpious187s-lib";
+export const { DEFAULT_CONVERSION, toCP, fromCP, splitEqually, formatCoins } = currency;
 
 /**
  * Add coins to an actor's currency (system-agnostic wrapper).
@@ -26,10 +20,5 @@ const LIB_ID = "scorpious187s-lib";
  */
 export async function addCurrencyToActor(actor, coins) {
   if (!actor) return;
-  const lib = game.modules.get(LIB_ID)?.api;
-  if (!lib) {
-    console.error(`LootRoller | ${LIB_ID} is required for currency operations`);
-    return;
-  }
-  await lib.systems.applyCoins(actor, coins);
+  await applyCoins(actor, coins);
 }
