@@ -28,6 +28,8 @@ export class LotteryManager {
     this._currentIndex = 0;
     /** @type {Map<string, {roll?:number, pass?:boolean}>} userId → response */
     this._responses = new Map();
+    /** @type {string|null} Fresh id per item and per tie-break; answers must quote it (queued items have no id). */
+    this._rollId = null;
     /** @type {Set<string>} userIds of players still eligible to roll. */
     this._eligiblePlayers = new Set();
     /** @type {number|null} Timeout handle for forced roll. */
@@ -81,12 +83,21 @@ export class LotteryManager {
     this._processNextItem();
   }
 
-  /** Record a player's response for the current item. */
+  /**
+   * Record a player's response for the current item or tie-break. The response
+   * comes straight from the player's browser: only their first valid answer to
+   * the current roll counts.
+   */
   recordResponse(userId, response) {
     if (this.state !== STATE.ROLLING && this.state !== STATE.RESOLVING_TIE) return;
     if (!this._eligiblePlayers.has(userId)) return;
+    if (this._responses.has(userId)) return;
 
-    this._responses.set(userId, response);
+    const { rollId, roll, pass } = response;
+    if (rollId !== this._rollId) return;
+    if (!pass && !(Number.isInteger(roll) && roll >= 1 && roll <= 20)) return;
+
+    this._responses.set(userId, pass ? { pass: true } : { roll });
     game.modules.get("scorpious187s-loot-roller").lotteryGMApp?.refresh();
 
     if (this._responses.size >= this._eligiblePlayers.size) {
@@ -192,10 +203,11 @@ export class LotteryManager {
     }
 
     this._responses.clear();
+    this._rollId = foundry.utils.randomID();
     const item = this._queue[this._currentIndex];
 
     emit(MSG.ITEM_UP_FOR_ROLL, {
-      itemId:          item.id ?? item._id,
+      rollId:          this._rollId,
       ...(await this._itemDisplayPayload(item)),
       round:           this._currentIndex + 1,
       total:           this._queue.length,
@@ -235,10 +247,11 @@ export class LotteryManager {
       // Tie — restrict eligible players and re-roll
       this._eligiblePlayers = new Set(winners.map((w) => w.userId));
       this._responses.clear();
+      this._rollId = foundry.utils.randomID();
       this.state = STATE.RESOLVING_TIE;
 
       emit(MSG.TIE_BREAKER, {
-        itemId: item.id ?? item._id,
+        rollId: this._rollId,
         ...(await this._itemDisplayPayload(item)),
         tiedPlayerIds: [...this._eligiblePlayers],
       });

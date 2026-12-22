@@ -71,7 +71,7 @@ export class LotteryPlayerApp extends HandlebarsApplicationMixin(ApplicationV2) 
         this._rollResult = roll.total;
         await roll.toMessage({ flavor: game.i18n.format("LOOTROLLER.chat.playerRolledFor", { item: this._item.itemName }) });
 
-        emit(MSG.PLAYER_ROLL, { roll: this._rollResult });
+        emit(MSG.PLAYER_ROLL, { rollId: this._item.rollId, roll: this._rollResult });
         this.render(false);
       });
     }
@@ -80,7 +80,7 @@ export class LotteryPlayerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       passBtn.addEventListener("click", () => {
         if (this._rolled) return;
         this._rolled = true;
-        emit(MSG.PLAYER_PASS, {});
+        emit(MSG.PLAYER_PASS, { rollId: this._item.rollId });
         this.render(false);
       });
     }
