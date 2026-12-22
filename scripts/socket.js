@@ -2,8 +2,11 @@
  * Socket layer for Loot Roller.
  *
  * All messages flow through the single "module.scorpious187s-loot-roller"
- * channel with the family message shape { type, payload, senderId }; the
- * plumbing is the shared library's socket router.
+ * channel with the family message shape { type, payload }; the plumbing is the
+ * shared library's socket router. The senderId that handlers receive is not part
+ * of the message: Foundry's server supplies it, so it can be trusted, while
+ * everything in the payload is written by the sender and can be faked. The router
+ * does not check roles, so GM-only messages check the sender here.
  *
  * Handlers run on every client and branch on role explicitly: lottery state
  * lives on the GM client that STARTED the lottery (mod.lotteryManager), which
@@ -47,6 +50,7 @@ export function emit(type, payload = {}) {
 
 const gmManager = () => game.modules.get(MODULE_ID).lotteryManager;
 const playerApp = () => game.modules.get(MODULE_ID).apps?.LotteryPlayerApp;
+const fromGM = (senderId) => !!game.users.get(senderId)?.isGM;
 
 /**
  * Register the socket listener. Called once from main.js init hook.
@@ -57,27 +61,27 @@ export function registerSocketHandlers() {
       // Player → GM (aggregated by the lottery-running GM's manager)
       [MSG.PLAYER_ROLL]: (payload, senderId) => {
         if (!game.user.isGM) return;
-        gmManager()?.recordResponse(senderId, { roll: payload.roll });
+        gmManager()?.recordResponse(senderId, { rollId: payload?.rollId, roll: payload?.roll });
       },
-      [MSG.PLAYER_PASS]: (_payload, senderId) => {
+      [MSG.PLAYER_PASS]: (payload, senderId) => {
         if (!game.user.isGM) return;
-        gmManager()?.recordResponse(senderId, { pass: true });
+        gmManager()?.recordResponse(senderId, { rollId: payload?.rollId, pass: true });
       },
-      // GM → players
-      [MSG.ITEM_UP_FOR_ROLL]: (payload) => {
-        if (game.user.isGM) return;
+      // GM → players (ignored unless a GM really sent it)
+      [MSG.ITEM_UP_FOR_ROLL]: (payload, senderId) => {
+        if (game.user.isGM || !fromGM(senderId)) return;
         playerApp()?.openForItem(payload);
       },
-      [MSG.TIE_BREAKER]: (payload) => {
-        if (game.user.isGM) return;
+      [MSG.TIE_BREAKER]: (payload, senderId) => {
+        if (game.user.isGM || !fromGM(senderId)) return;
         playerApp()?.openForTieBreaker(payload);
       },
-      [MSG.ITEM_RESOLVED]: (payload) => {
-        if (game.user.isGM) return;
+      [MSG.ITEM_RESOLVED]: (payload, senderId) => {
+        if (game.user.isGM || !fromGM(senderId)) return;
         playerApp()?.closeAndAnnounce(payload);
       },
-      [MSG.LOTTERY_COMPLETE]: () => {
-        if (game.user.isGM) return;
+      [MSG.LOTTERY_COMPLETE]: (_payload, senderId) => {
+        if (game.user.isGM || !fromGM(senderId)) return;
         playerApp()?.closeAll();
       },
     },
