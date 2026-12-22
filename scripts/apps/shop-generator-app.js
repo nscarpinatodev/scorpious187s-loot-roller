@@ -9,6 +9,7 @@
 import { LootRoller } from "../api.js";
 import { ItemDetailApp } from "./item-detail-app.js";
 import { bindRowClicks } from "../row-click.js";
+import { itemRarity } from "../item-detail.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -73,7 +74,7 @@ export class ShopGeneratorApp extends HandlebarsApplicationMixin(ApplicationV2) 
         idx,
         name:   item.name,
         img:    item.img ?? "icons/svg/item-bag.svg",
-        rarity: item.system?.traits?.rarity ?? item.system?.rarity ?? item.rarity ?? "common",
+        rarity: itemRarity(item) ?? "common",
         level:  item.system?.level?.value   ?? null,
         stub:   !!item.stub,
       })),

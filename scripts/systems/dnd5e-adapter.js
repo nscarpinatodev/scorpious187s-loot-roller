@@ -1,13 +1,14 @@
 /**
  * D&D 5e Loot System Adapter
  *
- * Supports dnd5e system versions 5.2.x (Foundry v13) and 5.3.x (Foundry v14).
+ * Supports dnd5e system versions 5.2.x (Foundry v13), 5.3.x (Foundry v14), and
+ * 6.0.x (Foundry v14.367+), which stores item rarity as a `system.rarities` set.
  * Items are drawn entirely from the GM's selected compendiums; no edition
  * lookup tables are used.
  */
 
 import { LootRoller } from "../api.js";
-import { CompendiumHelper } from "../compendium-helper.js";
+import { CompendiumHelper, rarityKeys } from "../compendium-helper.js";
 
 const MODULE_ID = "scorpious187s-loot-roller";
 
@@ -462,7 +463,7 @@ async function _convertGenericScroll(item, rarities) {
   let levels = _scrollLevelsForRarities(rarities);
   if (!levels.length) {
     const named = _parseScrollRef(item.name);
-    levels = named !== null ? [named] : _scrollLevelsForRarities([item.system?.rarity]);
+    levels = named !== null ? [named] : _scrollLevelsForRarities(rarityKeys(item));
   }
   if (!levels.length) levels = SCROLL_LEVEL_DATA.map((_, lvl) => lvl);
 

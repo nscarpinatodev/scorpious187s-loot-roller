@@ -13,6 +13,26 @@
 const _indexCache = new Map(); // packId → Collection
 const _poolCache  = new Map(); // sorted-packIds key → flat item pool array
 
+/**
+ * Normalized rarity keys for a compendium index entry, item document, or plain item data.
+ * dnd5e 6 stores `system.rarities` (a set, so an item can have several); earlier
+ * versions store a single `system.rarity`. Index entries may use flat dot-keys.
+ * No rarity field at all → ["common"]; an empty/blank one → [""] (mundane).
+ *
+ * @param {object} entry
+ * @returns {string[]}
+ */
+export function rarityKeys(entry) {
+  const norm = (r) => String(r ?? "").toLowerCase().replace(/\s+/g, "");
+  const rarities = entry?.system?.rarities ?? entry?.["system.rarities"];
+  if (rarities !== undefined && rarities !== null) {
+    const list = typeof rarities === "string" ? [rarities] : [...rarities];
+    return list.length ? list.map(norm) : [""];
+  }
+  const rarity = entry?.system?.rarity ?? entry?.["system.rarity"];
+  return rarity === undefined || rarity === null ? ["common"] : [norm(rarity)];
+}
+
 export const CompendiumHelper = {
   /**
    * Get (and cache) the index for a compendium pack.
@@ -27,7 +47,7 @@ export const CompendiumHelper = {
     const pack = game.packs.get(packId);
     if (!pack) return null;
 
-    const index = await pack.getIndex({ fields: ["name", "type", "system.rarity", "system.price", "system.level", "img"] });
+    const index = await pack.getIndex({ fields: ["name", "type", "system.rarity", "system.rarities", "system.price", "system.level", "img"] });
     _indexCache.set(packId, index);
     return index;
   },
@@ -43,7 +63,7 @@ export const CompendiumHelper = {
    * Subsequent calls for the same pack set return immediately from cache.
    *
    * @param {string[]} packIds
-   * @returns {Promise<Array<{packId,id,name,type,rarity,img}>>}
+   * @returns {Promise<Array<{packId,id,name,type,rarity,rarities,img}>>}
    */
   async buildPool(packIds) {
     const key  = [...packIds].sort().join(",");
@@ -54,12 +74,14 @@ export const CompendiumHelper = {
       if (!index) continue;
       for (const entry of index) {
         if (entry.type === "spell") continue;
+        const rarities = rarityKeys(entry);
         pool.push({
           packId,
           id:     entry._id,
           name:   entry.name,
           type:   entry.type ?? "",
-          rarity: (entry.system?.rarity ?? "common").toLowerCase().replace(/\s+/g, ""),
+          rarity: rarities[0],
+          rarities,
           img:    entry.img,
         });
       }
@@ -200,7 +222,8 @@ export const CompendiumHelper = {
     let candidates = pool;
     if (excluded.size)       candidates = candidates.filter((e) => !excluded.has(e.name));
     if (types?.length)       candidates = candidates.filter((e) => types.includes(e.type));
-    if (rarityNorms?.length) candidates = candidates.filter((e) => rarityNorms.includes(e.rarity));
+    // Multi-rarity items (dnd5e 6 "Rarity Varies") match if any of their rarities is requested
+    if (rarityNorms?.length) candidates = candidates.filter((e) => e.rarities.some((r) => rarityNorms.includes(r)));
 
     if (!candidates.length) return [];
     const picks = candidates.sort(() => Math.random() - 0.5).slice(0, limit);
@@ -229,8 +252,7 @@ export const CompendiumHelper = {
       for (const entry of index) {
         if (entry.type === "spell") continue;
         if (type && entry.type !== type) continue;
-        const entryRarity = (entry.system?.rarity ?? "").toLowerCase().replace(/\s+/g, "");
-        if (entryRarity === rarityNorm) candidates.push({ packId, id: entry._id });
+        if (rarityKeys(entry).includes(rarityNorm)) candidates.push({ packId, id: entry._id });
       }
     }
 
